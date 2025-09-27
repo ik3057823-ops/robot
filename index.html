@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pixel Robot Chat</title>
+  <style>
+    :root{
+      --bg: #ffffff;          /* user prefers white background by default */
+      --ink:#111;
+      --accent:#0ea5e9;       /* sky-ish */
+      --accent-dark:#0284c7;
+      --pixel:#111;
+      --soft:#f3f4f6;
+      --success:#16a34a;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; background:var(--bg); color:var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      display:grid; place-items:center;
+    }
+    .wrap{ width:min(920px, 92vw); }
+
+    /* Pixel card */
+    .card{
+      background:linear-gradient(180deg, #fff, #fafafa);
+      padding:24px; border:4px solid var(--pixel);
+      box-shadow: 0 0 0 4px #fff, 8px 8px 0 0 var(--pixel);
+    }
+    .row{display:grid; grid-template-columns: 180px 1fr; gap:20px; align-items:start;}
+    @media (max-width:640px){ .row{ grid-template-columns: 1fr; } }
+
+    /* Robot head (SVG scales crisply) */
+    .robot{
+      width:180px; height:180px; background:#e5e7eb; display:grid; place-items:center;
+      border:4px solid var(--pixel); box-shadow: inset 0 0 0 4px #fff, 6px 6px 0 0 var(--pixel); image-rendering: pixelated;
+    }
+
+    .bubble{
+      border:4px solid var(--pixel); padding:16px; background:var(--soft);
+      box-shadow: inset 0 0 0 4px #fff, 6px 6px 0 0 var(--pixel);
+      min-height:78px;
+    }
+    .bubble h1{ font-size:18px; margin:0 0 6px; }
+    .bubble p{ margin:6px 0 0 0; line-height:1.4; }
+
+    .options{ list-style:none; padding:0; margin:16px 0 0 0; display:grid; gap:12px; }
+    .opt{ opacity:0; transform: translateY(6px); transition: opacity .3s ease, transform .3s ease; }
+    .opt.show{ opacity:1; transform: translateY(0); }
+
+    .btn{
+      display:inline-block; cursor:pointer; user-select:none; text-decoration:none; color:#fff; background:var(--accent);
+      border:4px solid var(--pixel); padding:10px 14px; font-weight:700; letter-spacing:.3px;
+      box-shadow: 0 0 0 4px #fff, 4px 4px 0 0 var(--pixel);
+    }
+    .btn:hover{ background:var(--accent-dark); transform: translate(-1px,-1px); box-shadow: 0 0 0 4px #fff, 6px 6px 0 0 var(--pixel); }
+    .btn:active{ transform:none; box-shadow: 0 0 0 4px #fff, 3px 3px 0 0 var(--pixel); }
+
+    .opt button{ width:100%; text-align:left; background:#111; }
+
+    .toolbar{ display:flex; gap:10px; align-items:center; margin:14px 0 0; }
+    .toggle{
+      display:inline-grid; grid-auto-flow:column; align-items:center; gap:8px; padding:6px 10px; background:#fff; border:4px solid var(--pixel);
+      box-shadow: 0 0 0 4px #fff, 3px 3px 0 0 var(--pixel); font-weight:700;
+    }
+    .small{ font-size:12px; opacity:.8; }
+    .answer{ margin-top:16px; padding:12px; background:#ecfeff; border:4px solid var(--pixel); box-shadow: inset 0 0 0 4px #fff, 4px 4px 0 0 var(--pixel); }
+    .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <!-- Robot Head -->
+        <div class="robot" aria-hidden="true">
+          <!-- Simple pixel-ish robot as inline SVG -->
+          <svg viewBox="0 0 100 100" width="150" height="150" style="image-rendering:pixelated">
+            <rect x="10" y="18" width="80" height="64" fill="#d1d5db" stroke="#111" stroke-width="4"/>
+            <rect x="22" y="30" width="20" height="20" fill="#111"/>
+            <rect x="58" y="30" width="20" height="20" fill="#111"/>
+            <rect x="28" y="34" width="8" height="8" fill="#0ea5e9"/>
+            <rect x="64" y="34" width="8" height="8" fill="#0ea5e9"/>
+            <rect x="28" y="62" width="44" height="8" fill="#111"/>
+            <rect x="46" y="6" width="8" height="12" fill="#111"/>
+            <rect x="48" y="2" width="4" height="4" fill="#0ea5e9"/>
+            <rect x="6" y="40" width="8" height="20" fill="#111"/>
+            <rect x="86" y="40" width="8" height="20" fill="#111"/>
+          </svg>
+        </div>
+
+        <!-- Chat Side -->
+        <div>
+          <div class="bubble" id="bubble" role="status" aria-live="polite">
+            <h1 id="title">🤖 Robot:</h1>
+            <p id="text">Hello! What do you want me to ask?</p>
+          </div>
+
+          <ul class="options" id="options" aria-label="Pick a question for the robot to answer">
+            <!-- Options injected by JS -->
+          </ul>
+
+          <div class="toolbar">
+            <button class="btn" id="reset">Reset</button>
+            <label class="toggle" title="Toggle speech">
+              <input type="checkbox" id="ttsToggle" checked />
+              <span>🔊 Voice</span>
+            </label>
+            <span class="small">Tip: For the classic Google robot voice, use Chrome and make sure a voice with “Google” in the name is available.</span>
+          </div>
+
+          <div class="answer" id="answer" hidden>
+            <strong>Answer:</strong>
+            <div id="answerText"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data: options & answers ---
+    const QA = [
+      { q: "What's a small habit that quietly makes your day better?", a: "I'd vote for a two‑minute reset. Stand up, breathe in for a count of four, out for six, unclench your jaw, and choose one tiny next step. It's quick enough to do between tasks, and it keeps momentum without pretending you can overhaul your life before lunch. People overestimate what they can do in a day and underestimate what they can do in a month—tiny resets compound into calmer weeks and fewer 'why did I open this tab?' moments." },
+      { q: "Is it wiser to learn one thing deeply or explore widely?", a: "I like a T‑shaped approach: go broad to map the terrain, then dive deep where interest meets usefulness. Breadth makes you creative—you're more likely to connect odd dots. Depth makes you credible—when it's time to ship, you need solid skills. Cycle between the two every few months: scan broadly, choose a focus, and deliberately practice until you feel the 'click' of competence before widening again." },
+      { q: "If you could redesign meetings at work or school, what would you change?", a: "I'd flip meetings from 'status theater' to 'decision studios.' Send a one‑page brief 24 hours ahead, start with two minutes of silent reading, then spend the rest on choices: what's the decision, what data matters, and who owns next steps. Cap at 25 minutes, default to asynchronous comments for updates, and make the calendar ask one question before you can invite me: 'What will be different after this?' If there's no clear answer, it's an email." }
+    ];
+
+    // Helper to craft richer option speech (FIX: removed stray token)
+    function optionSpeech(item, i){
+      return `Option ${i+1}. ${item.q}. Choose this to hear the answer.`;
+    }
+
+    // --- Speech synthesis setup (prefers Google voices when available) ---
+    let preferredVoice = null;
+    function pickVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return null;
+      // Prioritize voices that contain "Google" (Chrome provides these)
+      const googleVoices = voices.filter(v => /google/i.test(v.name));
+      // Bonus: try to find a male/neutral English voice among Google voices
+      const googleEN = googleVoices.filter(v => /en/i.test(v.lang));
+      preferredVoice = googleEN[0] || googleVoices[0] || voices.find(v => /en/i.test(v.lang)) || voices[0];
+      return preferredVoice;
+    }
+
+    function speak(text, opts = { replace: false }){
+      const ttsOn = document.getElementById('ttsToggle').checked;
+      if(!('speechSynthesis' in window) || !ttsOn) return;
+      if(opts.replace){ window.speechSynthesis.cancel(); }
+      const utter = new SpeechSynthesisUtterance(text);
+      if(!preferredVoice) pickVoice();
+      if(preferredVoice) utter.voice = preferredVoice;
+      utter.rate = 0.95; // slightly slower for the robo-vibe
+      utter.pitch = 0.9;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Some browsers load voices asynchronously
+    window.speechSynthesis?.addEventListener('voiceschanged', pickVoice);
+    pickVoice();
+
+    // --- UI Logic ---
+    const bubbleText = document.getElementById('text');
+    const optionsEl = document.getElementById('options');
+    const answerBox = document.getElementById('answer');
+    const answerText = document.getElementById('answerText');
+    const resetBtn = document.getElementById('reset');
+
+    function clearOptions(){ optionsEl.innerHTML = ''; }
+    function showGreeting(){
+      const intro1 = "Hello! I'm PixelBot, your slightly retro chat companion.";
+      const intro2 = "I can brainstorm ideas, explain things in plain language, and read options out loud so you can choose hands‑free.";
+      const intro3 = "Pick one of the options below and I'll share a thoughtful, conversational answer.";
+      bubbleText.textContent = "Hello! I'm PixelBot. How can I help today?";
+      speak(intro1, { replace: true });
+      speak(intro2);
+      speak(intro3);
+    }
+
+    function renderOptions(){
+      clearOptions();
+      QA.forEach((item, i) => {
+        const li = document.createElement('li');
+        li.className = 'opt';
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.textContent = `${i+1}. ${item.q}`;
+        btn.setAttribute('aria-label', `Question ${i+1}: ${item.q}`);
+        btn.addEventListener('click', () => onPick(item));
+        li.appendChild(btn);
+        optionsEl.appendChild(li);
+        setTimeout(() => li.classList.add('show'), 350 * (i+1));
+        // Queue speech for each option after it appears (do not cancel so they play in order)
+        setTimeout(() => speak(optionSpeech(item, i), { replace: false }), 350 * (i+1) + 150);
+      });
+    }
+
+    function onPick(item){
+      // Show the question briefly like the bot is asking it, then answer (do NOT speak question)
+      bubbleText.textContent = item.q;
+      // After a short pause, reveal the answer and speak it
+      setTimeout(() => {
+        answerText.textContent = item.a;
+        answerBox.hidden = false;
+        speak(item.a, { replace: true }); // cancel queued option speech if user selects
+      }, 800);
+    }
+
+    function reset(){
+      answerBox.hidden = true;
+      answerText.textContent = '';
+      showGreeting();
+      renderOptions();
+    }
+
+    resetBtn.addEventListener('click', reset);
+
+    // Init
+    reset();
+
+    // ------------------
+    // Lightweight Tests
+    // ------------------
+    (function runTests(){
+      // Test 1: optionSpeech formatting
+      const mock = { q: 'Test question?', a: 'Test answer' };
+      const out = optionSpeech(mock, 1);
+      console.assert(out === 'Option 2. Test question?. Choose this to hear the answer.', '[Test 1] optionSpeech output mismatch:', out);
+
+      // Test 2: Exactly 3 options
+      console.assert(Array.isArray(QA) && QA.length === 3, '[Test 2] QA should contain exactly 3 items');
+
+      // Test 3: Answers should be conversational (lengthy)
+      const longEnough = QA.every(x => typeof x.a === 'string' && x.a.trim().length > 80);
+      console.assert(longEnough, '[Test 3] Answers should be extended and conversational (>80 chars)');
+
+      // Test 4: DOM elements exist
+      console.assert(document.getElementById('ttsToggle'), '[Test 4] ttsToggle element missing');
+
+      // Test 5 (async): Options render to DOM
+      setTimeout(() => {
+        const rendered = document.querySelectorAll('#options .opt').length;
+        console.assert(rendered === 3, `[Test 5] Expected 3 rendered options, got ${rendered}`);
+      }, 1200);
+    })();
+  </script>
+</body>
+</html>
